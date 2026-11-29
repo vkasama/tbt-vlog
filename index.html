@@ -130,7 +130,7 @@ video.out{width:min(58vw,260px);align-self:center;border-radius:14px;background:
     </section>
 
     <section class="step" id="s2">
-      <label class="add"><input type="file" id="files" accept="video/*,image/*" multiple><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>เลือกคลิปหรือรูปจากอัลบั้ม</label>
+      <div class="grid2"><label class="add"><input type="file" id="files" accept="video/*" multiple><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>เลือกวิดีโอ</label><label class="add"><input type="file" id="filesImg" accept="image/*" multiple><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>เลือกรูป</label></div>
       <p class="hint" id="pickNote">เลือกได้ทีละหลายคลิป เรียงตามลำดับที่เลือก ใช้ลูกศรสลับลำดับได้</p>
       <div class="clips" id="clips"></div>
     </section>
@@ -147,6 +147,7 @@ video.out{width:min(58vw,260px);align-self:center;border-radius:14px;background:
       <label class="hint" for="startR" id="startL">เลื่อนเลือกช่วงที่ชอบ</label>
       <input type="range" id="startR" min="0" max="1" step="0.05" value="0">
       <p class="warn" id="shortW" hidden></p>
+      <div id="moWrap"><div class="lbl" style="margin-bottom:10px">การขยับของรูป</div><div class="grid4" id="mos"></div></div>
       <div class="lbl">ย้อมสีคลิปนี้</div>
       <div class="tints" id="tints"></div>
       <button class="ghost" id="dupHere">+ ใช้คลิปนี้อีกช่วง</button>
@@ -2215,7 +2216,7 @@ function draw(){
   chips($('pats'),PATS.map(p=>`<span class="bars">${p[1].map(h=>`<b style="height:${h}px"></b>`).join('')}</span>${p[0]}`),S.pat,i=>S.pat=i);
   const b=beat(),ib=introBeats();$('musicSum').textContent=`หนึ่งจังหวะยาว ${b.toFixed(2)} วินาที · `+(ib?`หน้าเปิดใช้ ${ib} จังหวะ (${fmt(ib*b)} วินาที)`:'ตัวหนังสือซ้อนบนคลิปแรก ไม่กินเวลา')+(S.len<3?` · เหลือให้คลิปราว ${fmt(LENSEC[S.len]-ib*b)} วินาที`:' · คลิปละราว 3 วินาที ปรับทีละคลิปได้')}
  if(S.step===2){$('clips').innerHTML=S.clips.map((c,i)=>`<div class="clip">${c.img?`<img src="${c.img}" alt="">`:''}<span class="n">${i+1}</span><span class="d">${c.isImg?(c.thumb?'รูปนิ่ง':'กำลังโหลด'):c.fail?'เปิดไม่ได้':(c.dur?fmt(c.dur)+' วิ':'กำลังโหลด')}</span><div class="ctl"><button data-a="del" data-i="${i}" aria-label="เอาคลิปออก">✕</button><button data-a="dup" data-i="${i}" aria-label="ใช้คลิปนี้อีกช่วง">⧉</button></div><div class="mv"><button data-a="l" data-i="${i}" aria-label="เลื่อนไปก่อน">‹</button><button data-a="r" data-i="${i}" aria-label="เลื่อนไปหลัง">›</button></div></div>`).join('');
-  $('pickNote').textContent=S.clips.length?`เลือกแล้ว ${S.clips.length} ชิ้น ใช้ลูกศรสลับลำดับ กดกากบาทเพื่อเอาออก กด ⧉ เพื่อใช้คลิปเดิมอีกช่วง`:'เลือกคลิปหรือรูปได้ทีละหลายชิ้น เรียงตามลำดับที่เลือก รูปนิ่งจะซูมเข้าออกเอง'}
+  $('pickNote').textContent=S.clips.length?`เลือกแล้ว ${S.clips.length} ชิ้น ใช้ลูกศรสลับลำดับ กดกากบาทเพื่อเอาออก กด ⧉ เพื่อใช้คลิปเดิมอีกช่วง`:'กดเลือกวิดีโอหรือรูป เลือกได้ทีละหลายชิ้น เรียงตามลำดับที่เลือก ใส่ปนกันได้'}
  if(S.step===3)drawTrim();
  if(S.step===4)chips($('resChips'),['1080 คมชัดสุด','720 เบาเครื่อง'],S.res===1080?0:1,i=>S.res=i?720:1080);
 }
@@ -2226,9 +2227,12 @@ let t0=performance.now();
 function stills(){return S.clips.filter(c=>c.thumb).map(c=>c.thumb).concat(S.clips.some(c=>c.thumb)?[]:PH)}
 function loop(){requestAnimationFrame(loop);
  if(S.step===0){const c=$('pvOpen'),x=c.getContext('2d'),d=S.op===6?2.6:introBeats()*beat(),t=((performance.now()-t0)/1000)%(d+.8);drawIntro(x,270,480,Math.min(1,t/d),stills(),S.op,0)}
- if(S.step===3){const c=S.clips[S.cur],x=$('pvTrim').getContext('2d');if(c&&c.isImg&&c.el){const d=segD(c),q=((performance.now()/1000)%d)/d;frame(x,c.el,270,480,c.tint,kbZ(c,S.cur,q),c.ox,c.oy)}
+ if(S.step===3){const c=S.clips[S.cur],x=$('pvTrim').getContext('2d');if(c&&c.isImg&&c.el){const d=segD(c),q=((performance.now()/1000)%d)/d;frame(x,c.el,270,480,c.tint,...motion(c,S.cur,q))}
   else if(c&&tv&&tv.readyState>=2){const end=c.start+segD(c);if(tv.currentTime>=end-.03||tv.ended||tv.currentTime<c.start-.2){tv.currentTime=c.start;tv.play().catch(()=>{})}frame(x,tv,270,480,c.tint,c.z,c.ox,c.oy)}}}
-const kbZ=(c,i,q)=>c.z*(i%2?1+.12*q:1.12-.12*q);
+const MOS=['อัตโนมัติ','ไม่ขยับ','ซูมเข้า','ซูมออก','เลื่อนไปขวา','เลื่อนไปซ้าย','เลื่อนขึ้น','เลื่อนลง'];
+function motion(c,i,q){let m=c.mo||0;if(m===0)m=i%2?2:3;const z=c.z,e=.5-.5*Math.cos(Math.PI*clamp(q,0,1)),zz=z*1.15;
+ if(m===1)return [z,c.ox,c.oy];if(m===2)return [z*(1+.12*q),c.ox,c.oy];if(m===3)return [z*(1.12-.12*q),c.ox,c.oy];
+ if(m===4)return [zz,e,c.oy];if(m===5)return [zz,1-e,c.oy];if(m===6)return [zz,c.ox,1-e];return [zz,c.ox,e]}
 requestAnimationFrame(loop);
 
 /* ---------- step 3 trim ---------- */
@@ -2236,8 +2240,8 @@ let tv=null;
 function openClip(i){S.cur=i;const c=S.clips[i];kill(tv);tv=null;if(c.isImg){drawTrim();return}tv=mkVid(c.url);tv.addEventListener('loadeddata',()=>{tv.currentTime=c.start;tv.play().catch(()=>{})},{once:true});drawTrim()}
 function drawTrim(){const c=S.clips[S.cur];if(!c)return;const d=segD(c);
  $('strip').innerHTML=S.clips.map((k,i)=>`<button class="${i===S.cur?'on':''}" data-i="${i}" aria-label="คลิป ${i+1}"><img src="${k.img||''}" alt=""><span>${fmt(segD(k))}</span></button>`).join('');
- $('segTxt').textContent=`คลิป ${S.cur+1} ยาว ${fmt(d)} วินาที`;$('segSub').textContent=c.isImg?`${c.beats} จังหวะ · รูปนิ่ง ซูม${S.cur%2?'เข้า':'ออก'}ช้า ๆ เอง`:`${c.beats} จังหวะ · ต้นคลิปยาว ${fmt(c.dur)} วินาที`;
- ['winBox','startR','startL'].forEach(id=>$(id).hidden=!!c.isImg);showZoom();
+ $('segTxt').textContent=`คลิป ${S.cur+1} ยาว ${fmt(d)} วินาที`;$('segSub').textContent=c.isImg?`${c.beats} จังหวะ · รูปนิ่ง · ${MOS[c.mo||0]}${(c.mo||0)===0?(S.cur%2?' (ซูมเข้า)':' (ซูมออก)'):''}`:`${c.beats} จังหวะ · ต้นคลิปยาว ${fmt(c.dur)} วินาที`;
+ ['winBox','startR','startL'].forEach(id=>$(id).hidden=!!c.isImg);$('moWrap').hidden=!c.isImg;if(c.isImg)chips($('mos'),MOS,c.mo||0,i=>{c.mo=i});showZoom();
  $('trWrap').hidden=S.cur===0;$('trSel').innerHTML=[`ตามที่ตั้งไว้ (${TRS[S.tr]})`].concat(TRS.slice(0,7)).map((n,j)=>`<option value="${j-1}"${(c.tr??-1)===j-1?' selected':''}>${n}</option>`).join('');
  const max=Math.max(0,c.dur-d),r=$('startR');r.max=max.toFixed(2);r.value=Math.min(c.start,max);r.disabled=max<=0;
  const W=c.dur?Math.min(1,d/c.dur):1;$('winB').style.left=(c.dur?c.start/c.dur*100:0)+'%';$('winB').style.width=W*100+'%';
@@ -2272,8 +2276,9 @@ let taps=[];$('tap').onclick=()=>{const n=performance.now();if(taps.length&&n-ta
  if(taps.length>=4){const iv=(taps[taps.length-1]-taps[0])/(taps.length-1);S.bpm=clamp(Math.round(60000/iv),40,220);save();draw();$('tapNote').textContent=`จับได้ ${S.bpm} จังหวะต่อนาที แตะต่อเพื่อให้แม่นขึ้น`}else $('tapNote').textContent=`แตะแล้ว ${taps.length} ครั้ง แตะต่ออีก`};
 let uid=0;
 function dupClip(c,start){const k=Object.assign({},c,{id:++uid,start:start??c.start,busy:false});return k}
-$('files').onchange=async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs){S.clips.push({id:++uid,file:f,url:URL.createObjectURL(f),isImg:(f.type||'').startsWith('image/'),dur:0,start:0,beats:1,tint:0,z:1,ox:.5,oy:.5,tr:-1})}draw();
+const onFiles=async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs){S.clips.push({id:++uid,file:f,url:URL.createObjectURL(f),isImg:(f.type||'').startsWith('image/'),dur:0,start:0,beats:1,tint:0,z:1,ox:.5,oy:.5,tr:-1})}draw();
  for(const c of S.clips.filter(c=>!c.thumb&&!c.fail&&!c.busy)){c.busy=true;try{await probe(c)}catch(err){c.fail=true}c.busy=false;draw()}};
+$('files').onchange=onFiles;$('filesImg').onchange=onFiles;
 $('clips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,a=b.dataset.a,L=S.clips;
  if(a==='del'){const u=L[i].url;L.splice(i,1);if(!L.some(c=>c.url===u))URL.revokeObjectURL(u)}else if(a==='dup'){L.splice(i+1,0,dupClip(L[i]))}else{const j=a==='l'?i-1:i+1;if(j>=0&&j<L.length)[L[i],L[j]]=[L[j],L[i]]}draw()};
 function go(n){if(S.step===3){kill(tv);tv=null}S.step=n;
@@ -2321,7 +2326,7 @@ async function render(){if(rendering||!S.clips.length)return;const cv=$('out');
   let si=segs.findIndex(s=>t<s.t0+s.d);if(si<0)si=segs.length-1;const s=segs[si],lt=t-s.t0;
   if(si!==k){if(s.c&&si>=2){const sn=cvs('snap',W,H);sn.getContext('2d').drawImage(cv,0,0)}k=si;if(s.c){const i=si-1,v=vids[i];if(v){const av=s.c.dur-s.c.start;v.playbackRate=av<s.d?Math.max(.5,av/s.d):1;v.play().catch(()=>{})}if(vids[i-1]){kill(vids[i-1]);vids[i-1]=null}prep(i+1)}}
   if(!s.c)drawIntro(ctx,W,H,lt/s.d,st,S.op,0);
-  else{const ci=si-1,c=s.c,drawB=()=>{if(c.isImg){if(c.el)frame(ctx,c.el,W,H,c.tint,kbZ(c,ci,lt/s.d),c.ox,c.oy);return}const v=vids[ci];if(v&&v.readyState>=2)frame(ctx,v,W,H,c.tint,c.z,c.ox,c.oy);else if(st[ci])ctx.drawImage(st[ci],0,0,W,H);else if(c.thumb)frame(ctx,c.thumb,W,H,c.tint)};
+  else{const ci=si-1,c=s.c,drawB=()=>{if(c.isImg){if(c.el)frame(ctx,c.el,W,H,c.tint,...motion(c,ci,lt/s.d));return}const v=vids[ci];if(v&&v.readyState>=2)frame(ctx,v,W,H,c.tint,c.z,c.ox,c.oy);else if(st[ci])ctx.drawImage(st[ci],0,0,W,H);else if(c.thumb)frame(ctx,c.thumb,W,H,c.tint)};
    const tt=ci>=1?trOf(ci):0,TD=Math.min(tt===5?.45:.3,s.d*.5);if(tt>0&&lt<TD)drawTr(ctx,W,H,tt,lt/TD,cvs('snap',W,H),drawB);else drawB();
    if(S.op===6&&t<2.6)plainText(ctx,W,H);
    if(si===1&&lt<.35&&S.op!==6){ctx.fillStyle=`rgba(255,255,255,${1-lt/.35})`;ctx.fillRect(0,0,W,H)}}
