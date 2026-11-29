@@ -57,7 +57,10 @@ main{flex:1;padding:0 16px 120px}
 .add input{position:absolute;inset:0;opacity:0;width:100%}
 .clips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .clip{position:relative;aspect-ratio:9/16;border-radius:10px;overflow:hidden;background:var(--sf2)}
-.clip img{width:100%;height:100%;object-fit:cover;display:block}
+.clip img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+.clip{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.clip.dragging{opacity:.25}
+.clip.lift{position:fixed;z-index:50;pointer-events:none;transform:scale(1.06);box-shadow:0 12px 30px rgba(0,0,0,.55);margin:0}
 .clip .n{position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:13px;background:var(--blue);color:#0B0C0F;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
 .clip .d{position:absolute;bottom:4px;left:6px;font-size:12px;font-weight:600;text-shadow:0 1px 3px #000}
 .clip .ctl{position:absolute;right:2px;top:2px;display:flex;flex-direction:column}
@@ -2216,7 +2219,7 @@ function draw(){
   chips($('pats'),PATS.map(p=>`<span class="bars">${p[1].map(h=>`<b style="height:${h}px"></b>`).join('')}</span>${p[0]}`),S.pat,i=>S.pat=i);
   const b=beat(),ib=introBeats();$('musicSum').textContent=`หนึ่งจังหวะยาว ${b.toFixed(2)} วินาที · `+(ib?`หน้าเปิดใช้ ${ib} จังหวะ (${fmt(ib*b)} วินาที)`:'ตัวหนังสือซ้อนบนคลิปแรก ไม่กินเวลา')+(S.len<3?` · เหลือให้คลิปราว ${fmt(LENSEC[S.len]-ib*b)} วินาที`:' · คลิปละราว 3 วินาที ปรับทีละคลิปได้')}
  if(S.step===2){$('clips').innerHTML=S.clips.map((c,i)=>`<div class="clip">${c.img?`<img src="${c.img}" alt="">`:''}<span class="n">${i+1}</span><span class="d">${c.isImg?(c.thumb?'รูปนิ่ง':'กำลังโหลด'):c.fail?'เปิดไม่ได้':(c.dur?fmt(c.dur)+' วิ':'กำลังโหลด')}</span><div class="ctl"><button data-a="del" data-i="${i}" aria-label="เอาคลิปออก">✕</button><button data-a="dup" data-i="${i}" aria-label="ใช้คลิปนี้อีกช่วง">⧉</button></div><div class="mv"><button data-a="l" data-i="${i}" aria-label="เลื่อนไปก่อน">‹</button><button data-a="r" data-i="${i}" aria-label="เลื่อนไปหลัง">›</button></div></div>`).join('');
-  $('pickNote').textContent=S.clips.length?`เลือกแล้ว ${S.clips.length} ชิ้น ใช้ลูกศรสลับลำดับ กดกากบาทเพื่อเอาออก กด ⧉ เพื่อใช้คลิปเดิมอีกช่วง`:'กดเลือกวิดีโอหรือรูป เลือกได้ทีละหลายชิ้น เรียงตามลำดับที่เลือก ใส่ปนกันได้'}
+  $('pickNote').textContent=S.clips.length?`เลือกแล้ว ${S.clips.length} ชิ้น ใช้ลูกศรสลับลำดับ กดกากบาทเพื่อเอาออก กด ⧉ เพื่อใช้คลิปเดิมอีกช่วง กดค้างแล้วลากเพื่อย้ายลำดับ`:'กดเลือกวิดีโอหรือรูป เลือกได้ทีละหลายชิ้น เรียงตามลำดับที่เลือก ใส่ปนกันได้'}
  if(S.step===3)drawTrim();
  if(S.step===4)chips($('resChips'),['1080 คมชัดสุด','720 เบาเครื่อง'],S.res===1080?0:1,i=>S.res=i?720:1080);
 }
@@ -2232,7 +2235,7 @@ function loop(){requestAnimationFrame(loop);
 const MOS=['อัตโนมัติ','ไม่ขยับ','ซูมเข้า','ซูมออก','เลื่อนไปขวา','เลื่อนไปซ้าย','เลื่อนขึ้น','เลื่อนลง'];
 function motion(c,i,q){let m=c.mo||0;if(m===0)m=i%2?2:3;const z=c.z,e=.5-.5*Math.cos(Math.PI*clamp(q,0,1)),zz=z*1.15;
  if(m===1)return [z,c.ox,c.oy];if(m===2)return [z*(1+.12*q),c.ox,c.oy];if(m===3)return [z*(1.12-.12*q),c.ox,c.oy];
- if(m===4)return [zz,e,c.oy];if(m===5)return [zz,1-e,c.oy];if(m===6)return [zz,c.ox,1-e];return [zz,c.ox,e]}
+ if(m===4)return [zz,e,c.oy];if(m===5)return [zz,1-e,c.oy];if(m===6)return [zz,c.ox,e];return [zz,c.ox,1-e]}
 requestAnimationFrame(loop);
 
 /* ---------- step 3 trim ---------- */
@@ -2279,6 +2282,24 @@ function dupClip(c,start){const k=Object.assign({},c,{id:++uid,start:start??c.st
 const onFiles=async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs){S.clips.push({id:++uid,file:f,url:URL.createObjectURL(f),isImg:(f.type||'').startsWith('image/'),dur:0,start:0,beats:1,tint:0,z:1,ox:.5,oy:.5,tr:-1})}draw();
  for(const c of S.clips.filter(c=>!c.thumb&&!c.fail&&!c.busy)){c.busy=true;try{await probe(c)}catch(err){c.fail=true}c.busy=false;draw()}};
 $('files').onchange=onFiles;$('filesImg').onchange=onFiles;
+{const box=$('clips');let tm=null,st=null,drag=false,cur=-1,card=null,ghost=null,raf=0,lastY=0;
+ const kids=()=>[...box.querySelectorAll('.clip')];
+ function loop(){if(!drag)return;if(lastY<90)scrollBy(0,-10);else if(lastY>innerHeight-150)scrollBy(0,10);raf=requestAnimationFrame(loop)}
+ const clear=()=>{clearTimeout(tm);cancelAnimationFrame(raf);if(ghost)ghost.remove();ghost=null;if(card)card.classList.remove('dragging');document.querySelectorAll('.clip.lift').forEach(g=>g.remove())};
+ box.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const c=e.target.closest('.clip');if(!c)return;clear();drag=false;card=c;
+  try{c.releasePointerCapture(e.pointerId)}catch(x){}
+  st={x:e.clientX,y:e.clientY,id:e.pointerId,i:kids().indexOf(c)};cur=st.i;
+  tm=setTimeout(()=>{if(!st||!card)return;drag=true;const r=card.getBoundingClientRect();ghost=card.cloneNode(true);ghost.classList.add('lift');Object.assign(ghost.style,{width:r.width+'px',height:r.height+'px',left:(st.x-r.width/2)+'px',top:(st.y-r.height/2)+'px'});document.body.appendChild(ghost);card.classList.add('dragging');try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}lastY=st.y;loop()},450)});
+ document.addEventListener('pointermove',e=>{if(!st||e.pointerId!==st.id)return;if(!drag){if(Math.hypot(e.clientX-st.x,e.clientY-st.y)>10){clear();st=null;card=null}return}
+  lastY=e.clientY;ghost.style.left=(e.clientX-ghost.offsetWidth/2)+'px';ghost.style.top=(e.clientY-ghost.offsetHeight/2)+'px';
+  const el=document.elementFromPoint(e.clientX,e.clientY),t=el&&el.closest?el.closest('#clips .clip'):null;if(!t||t===card)return;const ks=kids(),j=ks.indexOf(t);if(j<0)return;
+  if(j>cur)t.after(card);else t.before(card);cur=kids().indexOf(card)});
+ const end=e=>{if(!st)return;if(e&&e.pointerId!==undefined&&e.pointerId!==st.id)return;const was=drag,from=st.i,to=cur;st=null;drag=false;clear();card=null;
+  if(was&&from!==to&&from>=0&&to>=0){const [it]=S.clips.splice(from,1);S.clips.splice(to,0,it)}if(was)draw()};
+ document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+ document.addEventListener('touchend',()=>end());document.addEventListener('touchcancel',()=>end());
+ document.addEventListener('touchmove',e=>{if(drag&&e.cancelable)e.preventDefault()},{passive:false});
+ box.addEventListener('contextmenu',e=>e.preventDefault())}
 $('clips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,a=b.dataset.a,L=S.clips;
  if(a==='del'){const u=L[i].url;L.splice(i,1);if(!L.some(c=>c.url===u))URL.revokeObjectURL(u)}else if(a==='dup'){L.splice(i+1,0,dupClip(L[i]))}else{const j=a==='l'?i-1:i+1;if(j>=0&&j<L.length)[L[i],L[j]]=[L[j],L[i]]}draw()};
 function go(n){if(S.step===3){kill(tv);tv=null}S.step=n;
