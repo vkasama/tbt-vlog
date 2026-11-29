@@ -149,6 +149,7 @@ video.out{width:min(58vw,260px);align-self:center;border-radius:14px;background:
       <p class="warn" id="shortW" hidden></p>
       <div class="lbl">ย้อมสีคลิปนี้</div>
       <div class="tints" id="tints"></div>
+      <button class="ghost" id="dupHere">+ ใช้คลิปนี้อีกช่วง</button>
       <button class="ghost" id="tintAll">ใช้สีนี้กับทุกคลิป</button>
       <label class="field" id="trWrap">เอฟเฟกต์รอยต่อก่อนคลิปนี้<select id="trSel"></select></label>
       <p class="hint" id="totalTxt"></p>
@@ -2213,8 +2214,8 @@ function draw(){
   chips($('trs'),TRS,S.tr,i=>S.tr=i);
   chips($('pats'),PATS.map(p=>`<span class="bars">${p[1].map(h=>`<b style="height:${h}px"></b>`).join('')}</span>${p[0]}`),S.pat,i=>S.pat=i);
   const b=beat(),ib=introBeats();$('musicSum').textContent=`หนึ่งจังหวะยาว ${b.toFixed(2)} วินาที · `+(ib?`หน้าเปิดใช้ ${ib} จังหวะ (${fmt(ib*b)} วินาที)`:'ตัวหนังสือซ้อนบนคลิปแรก ไม่กินเวลา')+(S.len<3?` · เหลือให้คลิปราว ${fmt(LENSEC[S.len]-ib*b)} วินาที`:' · คลิปละราว 3 วินาที ปรับทีละคลิปได้')}
- if(S.step===2){$('clips').innerHTML=S.clips.map((c,i)=>`<div class="clip">${c.img?`<img src="${c.img}" alt="">`:''}<span class="n">${i+1}</span><span class="d">${c.isImg?(c.thumb?'รูปนิ่ง':'กำลังโหลด'):c.fail?'เปิดไม่ได้':(c.dur?fmt(c.dur)+' วิ':'กำลังโหลด')}</span><div class="ctl"><button data-a="del" data-i="${i}" aria-label="เอาคลิปออก">✕</button></div><div class="mv"><button data-a="l" data-i="${i}" aria-label="เลื่อนไปก่อน">‹</button><button data-a="r" data-i="${i}" aria-label="เลื่อนไปหลัง">›</button></div></div>`).join('');
-  $('pickNote').textContent=S.clips.length?`เลือกแล้ว ${S.clips.length} ชิ้น ใช้ลูกศรสลับลำดับ กดกากบาทเพื่อเอาออก`:'เลือกคลิปหรือรูปได้ทีละหลายชิ้น เรียงตามลำดับที่เลือก รูปนิ่งจะซูมเข้าออกเอง'}
+ if(S.step===2){$('clips').innerHTML=S.clips.map((c,i)=>`<div class="clip">${c.img?`<img src="${c.img}" alt="">`:''}<span class="n">${i+1}</span><span class="d">${c.isImg?(c.thumb?'รูปนิ่ง':'กำลังโหลด'):c.fail?'เปิดไม่ได้':(c.dur?fmt(c.dur)+' วิ':'กำลังโหลด')}</span><div class="ctl"><button data-a="del" data-i="${i}" aria-label="เอาคลิปออก">✕</button><button data-a="dup" data-i="${i}" aria-label="ใช้คลิปนี้อีกช่วง">⧉</button></div><div class="mv"><button data-a="l" data-i="${i}" aria-label="เลื่อนไปก่อน">‹</button><button data-a="r" data-i="${i}" aria-label="เลื่อนไปหลัง">›</button></div></div>`).join('');
+  $('pickNote').textContent=S.clips.length?`เลือกแล้ว ${S.clips.length} ชิ้น ใช้ลูกศรสลับลำดับ กดกากบาทเพื่อเอาออก กด ⧉ เพื่อใช้คลิปเดิมอีกช่วง`:'เลือกคลิปหรือรูปได้ทีละหลายชิ้น เรียงตามลำดับที่เลือก รูปนิ่งจะซูมเข้าออกเอง'}
  if(S.step===3)drawTrim();
  if(S.step===4)chips($('resChips'),['1080 คมชัดสุด','720 เบาเครื่อง'],S.res===1080?0:1,i=>S.res=i?720:1080);
 }
@@ -2252,6 +2253,7 @@ function pan(c,dx,dy){const [sw,sh]=srcSize(c);if(!sw||!sh)return;const s=Math.m
   if(pts.size>=2){const [a,b]=[...pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(g0)c.z=clamp(c.z*d/g0,1,4);g0=d}else pan(c,(e.clientX-pr.x)*k,(e.clientY-pr.y)*k);showZoom()});
  ['pointerup','pointercancel','pointerleave'].forEach(t=>pv.addEventListener(t,e=>{pts.delete(e.pointerId);g0=null}));
  pv.addEventListener('wheel',e=>{const c=S.clips[S.cur];if(!c)return;e.preventDefault();c.z=clamp(c.z*(e.deltaY<0?1.06:1/1.06),1,4);showZoom()},{passive:false})}
+$('dupHere').onclick=()=>{const i=S.cur,c=S.clips[i],d=segD(c),st=c.isImg?0:Math.min(c.start+d,Math.max(0,c.dur-d));S.clips.splice(i+1,0,dupClip(c,st));S.sig=[S.op===6,S.bpm,S.len,S.pat,S.clips.map(k=>k.id).join(',')].join('|');openClip(i+1)};
 $('zoomReset').onclick=()=>{const c=S.clips[S.cur];if(c){c.z=1;c.ox=.5;c.oy=.5;showZoom()}};
 $('trSel').onchange=e=>{const c=S.clips[S.cur];if(c)c.tr=+e.target.value};
 $('strip').onclick=e=>{const b=e.target.closest('button');if(b)openClip(+b.dataset.i)};
@@ -2269,10 +2271,11 @@ $('half').onclick=()=>{S.bpm=clamp(Math.round(S.bpm/2),40,220);save();draw()};$(
 let taps=[];$('tap').onclick=()=>{const n=performance.now();if(taps.length&&n-taps[taps.length-1]>2000)taps=[];taps.push(n);taps=taps.slice(-9);
  if(taps.length>=4){const iv=(taps[taps.length-1]-taps[0])/(taps.length-1);S.bpm=clamp(Math.round(60000/iv),40,220);save();draw();$('tapNote').textContent=`จับได้ ${S.bpm} จังหวะต่อนาที แตะต่อเพื่อให้แม่นขึ้น`}else $('tapNote').textContent=`แตะแล้ว ${taps.length} ครั้ง แตะต่ออีก`};
 let uid=0;
+function dupClip(c,start){const k=Object.assign({},c,{id:++uid,start:start??c.start,busy:false});return k}
 $('files').onchange=async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs){S.clips.push({id:++uid,file:f,url:URL.createObjectURL(f),isImg:(f.type||'').startsWith('image/'),dur:0,start:0,beats:1,tint:0,z:1,ox:.5,oy:.5,tr:-1})}draw();
  for(const c of S.clips.filter(c=>!c.thumb&&!c.fail&&!c.busy)){c.busy=true;try{await probe(c)}catch(err){c.fail=true}c.busy=false;draw()}};
 $('clips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,a=b.dataset.a,L=S.clips;
- if(a==='del'){URL.revokeObjectURL(L[i].url);L.splice(i,1)}else{const j=a==='l'?i-1:i+1;if(j>=0&&j<L.length)[L[i],L[j]]=[L[j],L[i]]}draw()};
+ if(a==='del'){const u=L[i].url;L.splice(i,1);if(!L.some(c=>c.url===u))URL.revokeObjectURL(u)}else if(a==='dup'){L.splice(i+1,0,dupClip(L[i]))}else{const j=a==='l'?i-1:i+1;if(j>=0&&j<L.length)[L[i],L[j]]=[L[j],L[i]]}draw()};
 function go(n){if(S.step===3){kill(tv);tv=null}S.step=n;
  if(n===3){const sig=[S.op===6,S.bpm,S.len,S.pat,S.clips.map(c=>c.id).join(',')].join('|');if(sig!==S.sig){assign();S.sig=sig}openClip(Math.min(S.cur,S.clips.length-1))}
  if(n===4)resetExport();draw();window.scrollTo(0,0)}
